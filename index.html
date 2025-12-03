@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Team Mapping Tool</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-900">
+    <div id="root"></div>
+
+    <!-- React + ReactDOM + Babel -->
+    <script
+      src="https://unpkg.com/react@18/umd/react.development.js"
+      crossorigin
+    ></script>
+    <script
+      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
+      crossorigin
+    ></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState } = React;
+
+      function TeamMappingTool() {
+        const [view, setView] = useState("intro");
+        const [teamMembers, setTeamMembers] = useState([]);
+        const [editingMember, setEditingMember] = useState(null);
+        const [showAddForm, setShowAddForm] = useState(false);
+
+        const archetypes = {
+          moses: {
+            name: "Moses",
+            title: "The Called Leader",
+            symbol: "⛰️",
+            color: "from-amber-500 to-orange-600",
+            ring: "inner",
+            modern: "Vision Pastor / Senior Leader",
+          },
+          aaron: {
+            name: "Aaron",
+            title: "The Executive Pastor",
+            symbol: "⚖️",
+            color: "from-blue-500 to-indigo-600",
+            ring: "inner",
+            modern: "Executive Pastor / COO",
+          },
+          miriam: {
+            name: "Miriam",
+            title: "The Prophet / Worshipper",
+            symbol: "🎵",
+            color: "from-purple-500 to-pink-600",
+            ring: "inner",
+            modern: "Worship / Communications Pastor",
+          },
+          jethro: {
+            name: "Jethro",
+            title: "The Mentor / Sage",
+            symbol: "🕯️",
+            color: "from-emerald-500 to-teal-600",
+            ring: "middle",
+            modern: "Coach / Elder / Consultant",
+          },
+          hur: {
+            name: "Hur",
+            title: "The Upholder",
+            symbol: "🙏",
+            color: "from-slate-500 to-gray-700",
+            ring: "middle",
+            modern: "Ethics Board / Prayer Pastor",
+          },
+          zipporah: {
+            name: "Zipporah",
+            title: "The Intercessor / Corrector",
+            symbol: "🔪",
+            color: "from-rose-500 to-red-600",
+            ring: "middle",
+            modern: "Spiritual Formation / Counseling",
+          },
+          seventy: {
+            name: "Seventy Elders",
+            title: "The Council",
+            symbol: "⭕",
+            color: "from-cyan-500 to-blue-600",
+            ring: "outer",
+            modern: "Elder Board / Executive Team",
+          },
+          joshua: {
+            name: "Joshua",
+            title: "The Successor / Warrior",
+            symbol: "⚔️",
+            color: "from-orange-500 to-amber-600",
+            ring: "outer",
+            modern: "NextGen Pastor / Church Planter",
+          },
+        };
+
+        const [newMember, setNewMember] = useState({
+          name: "",
+          role: "",
+          archetype: "",
+          secondaryArchetype: "",
+          healthScore: 3,
+          tenure: "",
+          notes: "",
+        });
+
+        const addTeamMember = () => {
+          if (newMember.name && newMember.archetype) {
+            setTeamMembers([...teamMembers, { ...newMember, id: Date.now() }]);
+            setNewMember({
+              name: "",
+              role: "",
+              archetype: "",
+              secondaryArchetype: "",
+              healthScore: 3,
+              tenure: "",
+              notes: "",
+            });
+            setShowAddForm(false);
+          }
+        };
+
+        const updateTeamMember = () => {
+          setTeamMembers(
+            teamMembers.map((member) =>
+              member.id === editingMember.id ? editingMember : member
+            )
+          );
+          setEditingMember(null);
+        };
+
+        const deleteTeamMember = (id) => {
+          setTeamMembers(teamMembers.filter((member) => member.id !== id));
+        };
+
+        const analyzeTeam = () => {
+          const archetypeCount = {};
+          const ringCount = { inner: 0, middle: 0, outer: 0 };
+          let totalHealth = 0;
+
+          teamMembers.forEach((member) => {
+            if (!member.archetype || !archetypes[member.archetype]) return;
+            archetypeCount[member.archetype] =
+              (archetypeCount[member.archetype] || 0) + 1;
+            ringCount[archetypes[member.archetype].ring]++;
+            totalHealth += member.healthScore;
+          });
+
+          const missingArchetypes = Object.keys(archetypes).filter(
+            (key) => !archetypeCount[key]
+          );
+          const overrepresentedArchetypes = Object.entries(archetypeCount)
+            .filter(([_, count]) => count > 2)
+            .map(([archetype]) => archetype);
+
+          const avgHealth =
+            teamMembers.length > 0 ? totalHealth / teamMembers.length : 0;
+
+          return {
+            archetypeCount,
+            ringCount,
+            missingArchetypes,
+            overrepresentedArchetypes,
+            avgHealth,
+            totalMembers: teamMembers.length,
+          };
+        };
+
+        const getTeamInsights = (analysis) => {
+          const insights = [];
+          const warnings = [];
+          const recommendations = [];
+
+          if (analysis.missingArchetypes.length > 0) {
+            warnings.push({
+              type: "Missing Archetypes",
+              message: `Your team is missing: ${analysis.missingArchetypes
+                .map((a) => archetypes[a].name)
+                .join(", ")}`,
+              severity: "high",
+            });
+          }
+
+          if (analysis.overrepresentedArchetypes.length > 0) {
+            warnings.push({
+              type: "Overrepresented Archetypes",
+              message: `Too many: ${analysis.overrepresentedArchetypes
+                .map((a) => archetypes[a].name)
+                .join(", ")}`,
+              severity: "medium",
+            });
+          }
+
+          if (analysis.ringCount.inner === 0) {
+            warnings.push({
+              type: "Missing Leadership Triad",
+              message: "No one in the core leadership triad (Moses, Aaron, Miriam)",
+              severity: "critical",
+            });
+          }
+
+          if (analysis.ringCount.middle === 0) {
+            warnings.push({
+              type: "Missing Stabilizers",
+              message:
+                "No stabilizers (Jethro, Hur, Zipporah) - your moral immune system is weak",
+              severity: "high",
+            });
+          }
+
+          if (analysis.avgHealth < 2.5) {
+            warnings.push({
+              type: "Low Team Health",
+              message: "Average team health is concerning - consider intervention",
+              severity: "critical",
+            });
+          }
+
+          if (!analysis.archetypeCount.moses && !analysis.archetypeCount.joshua) {
+            recommendations.push(
+              "Consider hiring or developing visionary leadership"
+            );
+          }
+
+          if (!analysis.archetypeCount.miriam && !analysis.archetypeCount.zipporah) {
+            recommendations.push(
+              "Prophetic and corrective voices are missing - truth-telling may be weak"
+            );
+          }
+
+          if (!analysis.archetypeCount.jethro) {
+            recommendations.push("Add mentorship and wisdom capacity to the team");
+          }
+
+          if (analysis.archetypeCount.moses > 1) {
+            recommendations.push(
+              "Multiple Moses types may create vision confusion - clarify authority"
+            );
+          }
+
+          if (analysis.totalMembers < 5) {
+            insights.push(
+              "Small team - focus on covering the essential archetypes first"
+            );
+          }
+
+          if (analysis.avgHealth >= 4) {
+            insights.push(
+              "Strong team health overall - good foundation for growth"
+            );
+          }
+
+          return { insights, warnings, recommendations };
+        };
+
+        // INTRO VIEW
+        if (view === "intro") {
+          return (
+            <div className="w-full min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 flex items-center justify-center p-4">
+              <div className="max-w-3xl w-full bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-2xl p-8 border border-white/10">
+                <div className="flex items-center justify-center mb-6">
+                  <div className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center text-3xl">
+                    👥
+                  </div>
+                </div>
+
+                <h1 className="text-4xl font-bold text-white mb-4 text-center">
+                  Team Mapping Tool
+                </h1>
+                <p className="text-white/70 text-center mb-8">
+                  Map your leadership team's archetypal composition and identify gaps,
+                  strengths, and health dynamics
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                  <div className="bg-gradient-to-br from-green-900/20 to-emerald-900/20 border border-green-500/30 rounded-xl p-4">
+                    <h3 className="text-green-400 font-semibold mb-2">
+                      ✓ What You'll Discover
+                    </h3>
+                    <ul className="text-white/80 text-sm space-y-1">
+                      <li>• Archetypal distribution</li>
+                      <li>• Missing roles and gaps</li>
+                      <li>• Team health overview</li>
+                      <li>• Balance analysis</li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-blue-500/30 rounded-xl p-4">
+                    <h3 className="text-blue-400 font-semibold mb-2">
+                      → Recommendations
+                    </h3>
+                    <ul className="text-white/80 text-sm space-y-1">
+                      <li>• Hiring priorities</li>
+                      <li>• Development needs</li>
+                      <li>• Structural adjustments</li>
+                      <li>• Health interventions</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="bg-black/20 rounded-lg p-4 mb-8">
+                  <h3 className="text-amber-300 font-semibold mb-2">
+                    How it works:
+                  </h3>
+                  <ol className="text-white/80 text-sm space-y-2">
+                    <li>1. Add each member of your leadership team</li>
+                    <li>2. Identify their primary archetype and role</li>
+                    <li>3. Rate their current health level (1-5)</li>
+                    <li>4. View comprehensive team analysis and insights</li>
+                  </ol>
+                </div>
+
+                <button
+                  onClick={() => setView("mapping")}
+                  className="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold py-4 px-6 rounded-xl hover:scale-105 transition-all shadow-lg"
+                >
+                  Start Team Mapping
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        // MAPPING VIEW
+        if (view === "mapping") {
+          return (
+            <div className="w-full min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 p-4 md:p-8">
+              <div className="max-w-6xl mx-auto">
+                <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h1 className="text-3xl font-bold text-white mb-2">
+                      Team Mapping
+                    </h1>
+                    <p className="text-white/70">
+                      {teamMembers.length} team members added
+                    </p>
+                  </div>
+                  {teamMembers.length > 0 && (
+                    <button
+                      onClick={() => setView("analysis")}
+                      className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all shadow-lg flex items-center gap-2"
+                    >
+                      <span>👁</span>
+                      <span>View Analysis</span>
+                    </button>
+                  )}
+                </div>
+
+                {!showAddForm && !editingMember && (
+                  <button
+                    onClick={() => setShowAddForm(true)}
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold py-4 px-6 rounded-xl hover:scale-105 transition-all shadow-lg mb-6 flex items-center justify-center gap-2"
+                  >
+                    <span className="text-2xl">＋</span>
+                    <span>Add Team Member</span>
+                  </button>
+                )}
+
+                {(showAddForm || editingMember) && (
+                  <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-2xl p-6 border border-white/10 mb-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h2 className="text-2xl font-bold text-white">
+                        {editingMember ? "Edit Team Member" : "Add Team Member"}
+                      </h2>
+                      <button
+                        onClick={() => {
+                          setShowAddForm(false);
+                          setEditingMember(null);
+                        }}
+                        className="text-white/70 hover:text-white text-xl"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Name *
+                        </label>
+                        <input
+                          type="text"
+                          value={editingMember ? editingMember.name : newMember.name}
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  name: e.target.value,
+                                })
+                              : setNewMember({ ...newMember, name: e.target.value })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white"
+                          placeholder="John Smith"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Role / Title
+                        </label>
+                        <input
+                          type="text"
+                          value={editingMember ? editingMember.role : newMember.role}
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  role: e.target.value,
+                                })
+                              : setNewMember({ ...newMember, role: e.target.value })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white"
+                          placeholder="Executive Pastor"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Primary Archetype *
+                        </label>
+                        <select
+                          value={
+                            editingMember
+                              ? editingMember.archetype
+                              : newMember.archetype
+                          }
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  archetype: e.target.value,
+                                })
+                              : setNewMember({
+                                  ...newMember,
+                                  archetype: e.target.value,
+                                })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white"
+                        >
+                          <option value="">Select archetype...</option>
+                          {Object.entries(archetypes).map(([key, arch]) => (
+                            <option key={key} value={key}>
+                              {arch.symbol} {arch.name} - {arch.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Secondary Archetype
+                        </label>
+                        <select
+                          value={
+                            editingMember
+                              ? editingMember.secondaryArchetype
+                              : newMember.secondaryArchetype
+                          }
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  secondaryArchetype: e.target.value,
+                                })
+                              : setNewMember({
+                                  ...newMember,
+                                  secondaryArchetype: e.target.value,
+                                })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white"
+                        >
+                          <option value="">None</option>
+                          {Object.entries(archetypes).map(([key, arch]) => (
+                            <option key={key} value={key}>
+                              {arch.symbol} {arch.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Health Score (1-5)
+                        </label>
+                        <div className="flex gap-2">
+                          {[1, 2, 3, 4, 5].map((score) => {
+                            const currentScore = editingMember
+                              ? editingMember.healthScore
+                              : newMember.healthScore;
+                            return (
+                              <button
+                                key={score}
+                                onClick={() =>
+                                  editingMember
+                                    ? setEditingMember({
+                                        ...editingMember,
+                                        healthScore: score,
+                                      })
+                                    : setNewMember({
+                                        ...newMember,
+                                        healthScore: score,
+                                      })
+                                }
+                                className={`flex-1 py-2 rounded-lg font-semibold transition-all ${
+                                  currentScore === score
+                                    ? "bg-amber-500 text-white shadow-lg scale-105"
+                                    : "bg-white/5 text-white/60 hover:bg-white/10"
+                                }`}
+                              >
+                                {score}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">
+                          Tenure
+                        </label>
+                        <input
+                          type="text"
+                          value={
+                            editingMember ? editingMember.tenure : newMember.tenure
+                          }
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  tenure: e.target.value,
+                                })
+                              : setNewMember({
+                                  ...newMember,
+                                  tenure: e.target.value,
+                                })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white"
+                          placeholder="3 years"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className="block text-white/70 text-sm mb-2">
+                          Notes
+                        </label>
+                        <textarea
+                          value={
+                            editingMember ? editingMember.notes : newMember.notes
+                          }
+                          onChange={(e) =>
+                            editingMember
+                              ? setEditingMember({
+                                  ...editingMember,
+                                  notes: e.target.value,
+                                })
+                              : setNewMember({
+                                  ...newMember,
+                                  notes: e.target.value,
+                                })
+                          }
+                          className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white h-20"
+                          placeholder="Additional context about this team member..."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3 mt-6">
+                      <button
+                        onClick={editingMember ? updateTeamMember : addTeamMember}
+                        className="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all"
+                      >
+                        {editingMember ? "Update Member" : "Add Member"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowAddForm(false);
+                          setEditingMember(null);
+                        }}
+                        className="px-6 py-3 bg-white/5 text-white/70 rounded-xl hover:bg-white/10 transition-all"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {teamMembers.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-2xl font-bold text-white mb-4">
+                      Your Team
+                    </h2>
+                    {teamMembers.map((member) => {
+                      const arch = archetypes[member.archetype];
+                      return (
+                        <div
+                          key={member.id}
+                          className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-xl p-6 border border-white/10"
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex items-start gap-4 flex-1">
+                              <div
+                                className={`bg-gradient-to-br ${arch.color} rounded-lg p-3 text-2xl`}
+                              >
+                                {arch.symbol}
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="text-xl font-bold text-white">
+                                  {member.name}
+                                </h3>
+                                {member.role && (
+                                  <p className="text-white/70 text-sm">
+                                    {member.role}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                  <span
+                                    className={`bg-gradient-to-r ${arch.color} text-white text-xs font-semibold px-3 py-1 rounded-full`}
+                                  >
+                                    {arch.name}
+                                  </span>
+                                  {member.secondaryArchetype && (
+                                    <span
+                                      className={`bg-gradient-to-r ${
+                                        archetypes[member.secondaryArchetype].color
+                                      } text-white text-xs font-semibold px-3 py-1 rounded-full`}
+                                    >
+                                      {archetypes[member.secondaryArchetype].name}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                                      member.healthScore >= 4
+                                        ? "bg-green-500/20 text-green-400"
+                                        : member.healthScore >= 3
+                                        ? "bg-yellow-500/20 text-yellow-400"
+                                        : "bg-red-500/20 text-red-400"
+                                    }`}
+                                  >
+                                    Health: {member.healthScore}/5
+                                  </span>
+                                  {member.tenure && (
+                                    <span className="bg-white/10 text-white/70 text-xs px-3 py-1 rounded-full">
+                                      {member.tenure}
+                                    </span>
+                                  )}
+                                </div>
+                                {member.notes && (
+                                  <p className="text-white/60 text-sm mt-2">
+                                    {member.notes}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => setEditingMember(member)}
+                                className="p-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-all"
+                              >
+                                ✏️
+                              </button>
+                              <button
+                                onClick={() => deleteTeamMember(member.id)}
+                                className="p-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-all"
+                              >
+                                🗑
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {teamMembers.length === 0 && !showAddForm && (
+                  <div className="text-center py-16">
+                    <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mx-auto mb-4 text-3xl text-white/60">
+                      👥
+                    </div>
+                    <p className="text-white/50">No team members added yet</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        // ANALYSIS VIEW
+        if (view === "analysis") {
+          const analysis = analyzeTeam();
+          const teamInsights = getTeamInsights(analysis);
+
+          return (
+            <div className="w-full min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 p-4 md:p-8">
+              <div className="max-w-6xl mx-auto pb-8">
+                <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h1 className="text-3xl font-bold text-white mb-2">
+                      Team Analysis
+                    </h1>
+                    <p className="text-white/70">
+                      {analysis.totalMembers} team members analyzed
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setView("mapping")}
+                    className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all shadow-lg"
+                  >
+                    ← Back to Mapping
+                  </button>
+                </div>
+
+                {/* Overall Health */}
+                <div
+                  className={`rounded-2xl p-6 mb-6 ${
+                    analysis.avgHealth >= 4
+                      ? "bg-green-900/20 border border-green-500/30"
+                      : analysis.avgHealth >= 3
+                      ? "bg-yellow-900/20 border border-yellow-500/30"
+                      : "bg-red-900/20 border border-red-500/30"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-bold text-white mb-1">
+                        Team Health Average
+                      </h2>
+                      <p
+                        className={`text-lg font-semibold ${
+                          analysis.avgHealth >= 4
+                            ? "text-green-400"
+                            : analysis.avgHealth >= 3
+                            ? "text-yellow-400"
+                            : "text-red-400"
+                        }`}
+                      >
+                        {analysis.avgHealth >= 4
+                          ? "Healthy Team"
+                          : analysis.avgHealth >= 3
+                          ? "Functional"
+                          : "Needs Attention"}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <div
+                        className={`text-5xl font-bold ${
+                          analysis.avgHealth >= 4
+                            ? "text-green-400"
+                            : analysis.avgHealth >= 3
+                            ? "text-yellow-400"
+                            : "text-red-400"
+                        }`}
+                      >
+                        {analysis.avgHealth.toFixed(1)}
+                      </div>
+                      <div className="text-white/60">out of 5.0</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Warnings */}
+                {teamInsights.warnings.length > 0 && (
+                  <div className="mb-6 space-y-3">
+                    <h3 className="text-xl font-bold text-white">⚠️ Warnings</h3>
+                    {teamInsights.warnings.map((warning, i) => (
+                      <div
+                        key={i}
+                        className={`rounded-xl p-4 border ${
+                          warning.severity === "critical"
+                            ? "bg-red-900/20 border-red-500/30"
+                            : warning.severity === "high"
+                            ? "bg-orange-900/20 border-orange-500/30"
+                            : "bg-yellow-900/20 border-yellow-500/30"
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span
+                            className={`mt-0.5 text-lg ${
+                              warning.severity === "critical"
+                                ? "text-red-400"
+                                : warning.severity === "high"
+                                ? "text-orange-400"
+                                : "text-yellow-400"
+                            }`}
+                          >
+                            ⚠️
+                          </span>
+                          <div>
+                            <h4
+                              className={`font-semibold ${
+                                warning.severity === "critical"
+                                  ? "text-red-400"
+                                  : warning.severity === "high"
+                                  ? "text-orange-400"
+                                  : "text-yellow-400"
+                              }`}
+                            >
+                              {warning.type}
+                            </h4>
+                            <p className="text-white/90 text-sm">
+                              {warning.message}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Archetype Distribution */}
+                <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-2xl p-6 border border-white/10 mb-6">
+                  <h3 className="text-xl font-bold text-white mb-4">
+                    Archetype Distribution
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {Object.entries(archetypes).map(([key, arch]) => {
+                      const count = analysis.archetypeCount[key] || 0;
+                      return (
+                        <div
+                          key={key}
+                          className={`rounded-xl p-4 ${
+                            count === 0
+                              ? "bg-red-900/20 border border-red-500/30"
+                              : count > 2
+                              ? "bg-orange-900/20 border border-orange-500/30"
+                              : "bg-green-900/20 border border-green-500/30"
+                          }`}
+                        >
+                          <div className="text-3xl mb-2">{arch.symbol}</div>
+                          <div className="font-semibold text-white text-sm">
+                            {arch.name}
+                          </div>
+                          <div
+                            className={`text-2xl font-bold mt-1 ${
+                              count === 0
+                                ? "text-red-400"
+                                : count > 2
+                                ? "text-orange-400"
+                                : "text-green-400"
+                            }`}
+                          >
+                            {count}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Ring Distribution */}
+                <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-2xl p-6 border border-white/10 mb-6">
+                  <h3 className="text-xl font-bold text-white mb-4">
+                    System Layer Coverage
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div
+                      className={`rounded-xl p-4 ${
+                        analysis.ringCount.inner === 0
+                          ? "bg-red-900/20 border-red-500/30 border"
+                          : "bg-green-900/20 border-green-500/30 border"
+                      }`}
+                    >
+                      <h4 className="font-semibold text-white mb-2">
+                        Inner Ring
+                      </h4>
+                      <p className="text-white/70 text-xs mb-2">
+                        Leadership Triad
+                      </p>
+                      <div
+                        className={`text-3xl font-bold ${
+                          analysis.ringCount.inner === 0
+                            ? "text-red-400"
+                            : "text-green-400"
+                        }`}
+                      >
+                        {analysis.ringCount.inner}
+                      </div>
+                      <p className="text-white/60 text-xs mt-1">
+                        Moses, Aaron, Miriam
+                      </p>
+                    </div>
+
+                    <div
+                      className={`rounded-xl p-4 ${
+                        analysis.ringCount.middle === 0
+                          ? "bg-red-900/20 border-red-500/30 border"
+                          : "bg-green-900/20 border-green-500/30 border"
+                      }`}
+                    >
+                      <h4 className="font-semibold text-white mb-2">
+                        Middle Ring
+                      </h4>
+                      <p className="text-white/70 text-xs mb-2">Stabilizers</p>
+                      <div
+                        className={`text-3xl font-bold ${
+                          analysis.ringCount.middle === 0
+                            ? "text-red-400"
+                            : "text-green-400"
+                        }`}
+                      >
+                        {analysis.ringCount.middle}
+                      </div>
+                      <p className="text-white/60 text-xs mt-1">
+                        Jethro, Hur, Zipporah
+                      </p>
+                    </div>
+
+                    <div
+                      className={`rounded-xl p-4 ${
+                        analysis.ringCount.outer === 0
+                          ? "bg-yellow-900/20 border-yellow-500/30 border"
+                          : "bg-green-900/20 border-green-500/30 border"
+                      }`}
+                    >
+                      <h4 className="font-semibold text-white mb-2">
+                        Outer Ring
+                      </h4>
+                      <p className="text-white/70 text-xs mb-2">
+                        Governance &amp; Future
+                      </p>
+                      <div
+                        className={`text-3xl font-bold ${
+                          analysis.ringCount.outer === 0
+                            ? "text-yellow-400"
+                            : "text-green-400"
+                        }`}
+                      >
+                        {analysis.ringCount.outer}
+                      </div>
+                      <p className="text-white/60 text-xs mt-1">
+                        Seventy, Joshua
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recommendations */}
+                {teamInsights.recommendations.length > 0 && (
+                  <div className="bg-gradient-to-br from-amber-900/20 to-orange-900/20 border border-amber-500/30 rounded-xl p-6 mb-6">
+                    <h3 className="text-xl font-bold text-amber-300 mb-4">
+                      📋 Recommendations
+                    </h3>
+                    <ul className="space-y-2">
+                      {teamInsights.recommendations.map((rec, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2 text-white/90"
+                        >
+                          <span className="mt-0.5 text-amber-400">📈</span>
+                          <span>{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Insights */}
+                {teamInsights.insights.length > 0 && (
+                  <div className="bg-gradient-to-br from-blue-900/20 to-indigo-900/20 border border-blue-500/30 rounded-xl p-6 mb-6">
+                    <h3 className="text-xl font-bold text-blue-300 mb-4">
+                      💡 Insights
+                    </h3>
+                    <ul className="space-y-2">
+                      {teamInsights.insights.map((insight, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2 text-white/90"
+                        >
+                          <span className="mt-0.5 text-blue-400">✔️</span>
+                          <span>{insight}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Team Members by Archetype */}
+                <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-sm rounded-2xl p-6 border border-white/10 mb-6">
+                  <h3 className="text-xl font-bold text-white mb-4">
+                    Team Composition
+                  </h3>
+                  <div className="space-y-4">
+                    {Object.entries(archetypes).map(([key, arch]) => {
+                      const members = teamMembers.filter(
+                        (m) => m.archetype === key
+                      );
+                      if (members.length === 0) return null;
+
+                      return (
+                        <div key={key} className="bg-black/20 rounded-lg p-4">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div
+                              className={`bg-gradient-to-br ${arch.color} rounded-lg p-2 text-xl`}
+                            >
+                              {arch.symbol}
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-white">
+                                {arch.name}
+                              </h4>
+                              <p className="text-white/60 text-xs">
+                                {arch.title}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {members.map((member) => (
+                              <div
+                                key={member.id}
+                                className="flex items-center justify-between bg-white/5 rounded-lg p-3"
+                              >
+                                <div>
+                                  <div className="font-medium text-white">
+                                    {member.name}
+                                  </div>
+                                  {member.role && (
+                                    <div className="text-white/60 text-xs">
+                                      {member.role}
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  className={`text-sm font-semibold px-3 py-1 rounded-full ${
+                                    member.healthScore >= 4
+                                      ? "bg-green-500/20 text-green-400"
+                                      : member.healthScore >= 3
+                                      ? "bg-yellow-500/20 text-yellow-400"
+                                      : "bg-red-500/20 text-red-400"
+                                  }`}
+                                >
+                                  {member.healthScore}/5
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Next Steps */}
+                <div className="bg-gradient-to-br from-purple-900/20 to-indigo-900/20 border border-purple-500/30 rounded-xl p-6 mb-6">
+                  <h3 className="text-xl font-bold text-purple-300 mb-4">
+                    Next Steps
+                  </h3>
+                  <div className="space-y-3 text-white/90 text-sm">
+                    <p>
+                      1. <strong>Address Critical Gaps:</strong> Prioritize filling
+                      missing archetype roles, especially in the Leadership Triad and
+                      Stabilizers
+                    </p>
+                    <p>
+                      2. <strong>Support Low Health Members:</strong> Provide
+                      resources, coaching, or sabbatical time for team members with
+                      health scores below 3
+                    </p>
+                    <p>
+                      3. <strong>Balance Overrepresentation:</strong> Clarify roles
+                      and authority where multiple people share the same archetype
+                    </p>
+                    <p>
+                      4. <strong>Develop Secondary Archetypes:</strong> Help team
+                      members grow in complementary archetypal strengths
+                    </p>
+                    <p>
+                      5. <strong>Regular Assessment:</strong> Revisit this mapping
+                      quarterly to track team health and composition changes
+                    </p>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap gap-4 justify-center">
+                  <button
+                    onClick={() => setView("mapping")}
+                    className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all shadow-lg flex items-center gap-2"
+                  >
+                    <span>✏️</span>
+                    <span>Edit Team</span>
+                  </button>
+
+                  <button
+                    onClick={() => window.print()}
+                    className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all shadow-lg flex items-center gap-2"
+                  >
+                    <span>⬇️</span>
+                    <span>Print Report</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setTeamMembers([]);
+                      setView("intro");
+                    }}
+                    className="bg-gradient-to-r from-slate-500 to-slate-600 text-white font-semibold py-3 px-6 rounded-xl hover:scale-105 transition-all shadow-lg flex items-center gap-2"
+                  >
+                    <span>⟲</span>
+                    <span>Start Over</span>
+                  </button>
+                </div>
+
+                <div className="mt-8 text-center">
+                  <p className="text-white/50 text-xs">
+                    "Integrity is not built in isolation but in the interdependence
+                    of Spirit-filled archetypes."
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        return null;
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<TeamMappingTool />);
+    </script>
+  </body>
+</html>
